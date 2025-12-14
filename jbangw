@@ -1,0 +1,32 @@
+#!/usr/bin/with-contenv bashio
+
+source /root/.bashrc
+
+export
+
+# MQTT service variables should be automatically available via with-contenv
+# If not set, try to get them from bashio (fallback)
+if [ -z "${MQTT_HOST:-}" ]; then
+    # Try bashio to get MQTT service variables
+    if bashio::services.available "mqtt"; then
+        mqtt_service="$(bashio::services "mqtt")"
+        export MQTT_HOST="$(bashio::jq "${mqtt_service}" '.host')"
+        export MQTT_PORT="$(bashio::jq "${mqtt_service}" '.port')"
+        export MQTT_USER="$(bashio::jq "${mqtt_service}" '.username')"
+        export MQTT_PASSWORD="$(bashio::jq "${mqtt_service}" '.password')"
+    fi
+fi
+
+# Handle MQTT_USERNAME -> MQTT_USER mapping (some systems use USERNAME)
+if [ -n "${MQTT_USERNAME:-}" ] && [ -z "${MQTT_USER:-}" ]; then
+    export MQTT_USER="$MQTT_USERNAME"
+fi
+
+echo HOME: $HOME
+echo PATH: $PATH
+echo JAVA_HOME: $JAVA_HOME
+echo MQTT_HOST: ${MQTT_HOST:-not set}
+echo MQTT_PORT: ${MQTT_PORT:-not set}
+echo MQTT_USER: ${MQTT_USER:-not set}
+
+jbang $*
